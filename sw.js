@@ -1,4 +1,4 @@
-const CACHE='daybloom-ac9da195b6daa46';
+const CACHE='daybloom-15ff1bd5f6c4fcc';
 const files = ['./', './manifest.webmanifest', './bloom-180.png', './bloom-192.png', './bloom-512.png']
 self.addEventListener('install', (e) =>
   e.waitUntil(
@@ -33,6 +33,13 @@ self.addEventListener('activate', (e) =>
   ),
 )
 self.addEventListener('fetch', (e) => {
+  if (
+    e.request.mode === 'navigate' &&
+    new URL(e.request.url).pathname === new URL('install/', self.registration.scope).pathname
+  ) {
+    e.respondWith(Response.redirect(new URL('?install=1', self.registration.scope).href, 302))
+    return
+  }
   const url = new URL(e.request.url)
   if (url.origin !== self.location.origin || e.request.method !== 'GET') return
   const path =

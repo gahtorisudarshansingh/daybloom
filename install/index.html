@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install Daybloom</title>
+<style>body{font:16px/1.5 system-ui;color:#23334a;background:#f1f7fc;display:grid;margin:0;place-items:center;min-height:100vh}a{display:block;background:#315277;color:#fff;border-radius:20px;padding:.75rem 1.5rem;text-decoration:none}</style></head>
+<body><a href="../?install=1">Continue to Daybloom</a>
+<script>
+// An older, cache-first worker may still serve a planner that lacks the phone setup guide.
+async function refreshOldRelease() {
+ if (!navigator.serviceWorker?.controller) return
+ const registration = await navigator.serviceWorker.getRegistration('../')
+ if(!registration) return
+ await registration.update()
+ const next = registration.installing || registration.waiting
+ if(next && !['activated','redundant'].includes(next.state))await new Promise(resolve=>{
+   next.addEventListener('statechange',()=>{if(['activated','redundant'].includes(next.state))resolve()})
+ })
+}
+Promise.race([refreshOldRelease().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4000))])
+ .then(()=>location.replace('../?install=1'))
+</script></body></html>
