@@ -1,20 +1,40 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Install Daybloom</title>
-<style>body{font:16px/1.5 system-ui;color:#23334a;background:#f1f7fc;display:grid;margin:0;place-items:center;min-height:100vh}a{display:block;background:#315277;color:#fff;border-radius:20px;padding:.75rem 1.5rem;text-decoration:none}</style></head>
-<body><a href="../?install=1">Continue to Daybloom</a>
-<script>
-// An older, cache-first worker may still serve a planner that lacks the phone setup guide.
-async function refreshOldRelease() {
- if (!navigator.serviceWorker?.controller) return
- const registration = await navigator.serviceWorker.getRegistration('../')
- if(!registration) return
- await registration.update()
- const next = registration.installing || registration.waiting
- if(next && !['activated','redundant'].includes(next.state))await new Promise(resolve=>{
-   next.addEventListener('statechange',()=>{if(['activated','redundant'].includes(next.state))resolve()})
- })
-}
-Promise.race([refreshOldRelease().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4000))])
- .then(()=>location.replace('../?install=1'))
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Daybloom · Cove + Daybloom</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;font:16px/1.58 system-ui,sans-serif;color:#222338;background:radial-gradient(ellipse at 15% 10%,#e4dbff,transparent 55%),linear-gradient(145deg,#fcfaff,#dbf5f1);padding:20px}main{max-width:475px;border-radius:28px;background:#fffffff0;box-shadow:0 18px 58px #463b8018;padding:clamp(21px,6vw,42px)}h1{font-size:1.85rem;line-height:1.15;letter-spacing:-.04em;margin:.6rem 0}small{font-weight:700;color:#6451a4;letter-spacing:.04em}p{color:#515469}a{display:block;text-align:center;text-decoration:none;font-weight:650;color:#56449e;background:#ede9fa;border-radius:15px;padding:14px;margin-top:12px}a[download]{color:white;background:#6147c4}a:focus-visible{outline:3px solid #172145}footer{font-size:.86rem;color:#66677e;margin-top:18px}
+</style></head><body><main><small>COVE + DAYBLOOM</small><h1>Daybloom has moved</h1>
+<p id="note">Checking this browser for your saved plans…</p>
+<div id="backup"></div>
+<a id="open" href="https://manomaya-planners.brainypetunia.chatgpt.site/install/">Open the licensed app →</a>
+<footer>One Gumroad license unlocks both planners in one installation. Install first, then open the new icon to activate. Keep your old app and its data until you’ve checked your backup.</footer>
+</main><script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/daybloom/sw.js',{scope:'/daybloom/',updateViaCache:'none'}).catch(()=>{})
+const key='daybloom.v1',note=document.getElementById('note')
+function existing(){return new Promise((resolve,reject)=>{
+ let missing=false
+ const r=indexedDB.open(key)
+ r.onupgradeneeded=()=>{missing=true;r.transaction.abort()}
+ r.onerror=()=>missing?resolve(null):reject(r.error)
+ r.onblocked=()=>reject(Error('busy'))
+ r.onsuccess=()=>{const db=r.result
+ try{const tx=db.transaction('planner','readonly'),s=tx.objectStore('planner'),q=s.get('state'),snapshot=s.get('snapshot')
+ tx.oncomplete=()=>{db.close();resolve(q.result||snapshot.result?.data)}
+ tx.onabort=()=>{db.close();reject(tx.error)}
+ }catch(e){db.close();reject(e)}}
+})}
+;(async()=>{
+ let data,problem=false
+ try{data=await existing()}catch{problem=true}
+ if(!data)try{data=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem(key+':snapshot'))?.data}catch{problem=true}
+ if(!data){
+ if(!problem&&navigator.onLine){location.replace(document.getElementById('open').href);return}
+ note.textContent=problem?'We couldn’t read a backup here. Open your original browser or installed app and allow site storage.':'Go online to activate. If you had a plan, reopen this link in the browser or app you used before.'
+ return}
+ note.textContent='Save a private copy of your Daybloom plans first. After activation, open Daybloom, go to Settings and restore this JSON backup. Your data stays on this device.'
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ a.download='Daybloom-'+new Date().toISOString().slice(0,10)+'.json'
+ a.textContent='Download my Daybloom backup'
+ document.getElementById('backup').append(a)
+})()
 </script></body></html>
