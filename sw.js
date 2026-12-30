@@ -1,4 +1,4 @@
-const CACHE='daybloom-15ff1bd5f6c4fcc';
+const CACHE='daybloom-590396a6e4d173d';
 const files = ['./', './manifest.webmanifest', './bloom-180.png', './bloom-192.png', './bloom-512.png']
 self.addEventListener('install', (e) =>
   e.waitUntil(
